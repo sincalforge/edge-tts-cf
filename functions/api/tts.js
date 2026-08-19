@@ -1,6 +1,5 @@
 const TRUSTED_CLIENT_TOKEN = "6A5AA1D4EAFF4E9FB37E23D68491D6F4";
 const BASE_URL = "speech.platform.bing.com/consumer/speech/synthesize/readaloud";
-const UPSTREAM_ORIGIN = "chrome-extension://jdiccldimpdaibmpdkjnbmckianbfold";
 const DEFAULT_CHROMIUM_VERSION = "143.0.3650.75";
 const MAX_TEXT_LENGTH = 3000;
 const REQUEST_TIMEOUT_MS = 45_000;
@@ -56,7 +55,8 @@ function normalizeProsodyValue(value, fallback, pattern) {
 async function synthesize({ text, voice, rate, volume, pitch, chromiumVersion }) {
   const connectionId = crypto.randomUUID().replaceAll("-", "").toUpperCase();
   const secMsGec = await generateSecMsGec();
-  const url = new URL(`wss://${BASE_URL}/edge/v1`);
+  // Workers 通过 HTTPS fetch 加 Upgrade: websocket 建立远程 WebSocket；fetch(wss://...) 会被运行时拒绝。
+  const url = new URL(`https://${BASE_URL}/edge/v1`);
   url.searchParams.set("TrustedClientToken", TRUSTED_CLIENT_TOKEN);
   url.searchParams.set("ConnectionId", connectionId);
   url.searchParams.set("Sec-MS-GEC", secMsGec);
@@ -66,8 +66,10 @@ async function synthesize({ text, voice, rate, volume, pitch, chromiumVersion })
   const upstream = await fetch(url, {
     headers: {
       Upgrade: "websocket",
-      Origin: UPSTREAM_ORIGIN,
+      "Sec-WebSocket-Version": "13",
       "User-Agent": `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${chromiumMajor}.0.0.0 Safari/537.36 Edg/${chromiumMajor}.0.0.0`,
+      "Accept-Language": "en-US,en;q=0.9",
+      "Accept-Encoding": "gzip, deflate, br, zstd",
       "Cache-Control": "no-cache",
       Pragma: "no-cache",
       Cookie: `muid=${randomHex(16)};`,
@@ -80,7 +82,7 @@ async function synthesize({ text, voice, rate, volume, pitch, chromiumVersion })
 
   const ws = upstream.webSocket;
   ws.binaryType = "arraybuffer";
-  ws.accept({ allowHalfOpen: true });
+  ws.accept();
 
   const audioChunks = [];
   const subtitle = [];
