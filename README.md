@@ -44,7 +44,7 @@ npx wrangler pages deploy . --project-name=edge-tts-clone
 
 ### 环境变量
 
-默认协议版本为 `143.0.3650.75`。如上游协议版本变更，可在 Pages 项目的 **Settings → Environment variables** 中设置 `EDGE_TTS_CHROMIUM_VERSION`，然后重新部署，例如设置为 `143.0.3650.75`。
+默认协议版本为 `143.0.3650.75`，Function 使用 v2 版 `Sec-MS-GEC` 令牌（`Sec-MS-GEC-Version=2-<版本号>`，算法移植自 rany2/edge-tts 7.3.x）。如上游协议版本变更，可在 Pages 项目的 **Settings → Environment variables** 中设置 `EDGE_TTS_CHROMIUM_VERSION`，然后重新部署，例如设置为 `143.0.3650.75`。
 
 ## 本地预览
 
